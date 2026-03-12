@@ -1,0 +1,777 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>갈등관리 유형진단</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        html, body { width: 100%; height: 100%; }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 10px;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px 20px;
+            text-align: center;
+        }
+
+        .header h1 { font-size: 28px; margin-bottom: 8px; }
+        .header p { font-size: 13px; opacity: 0.9; }
+
+        .content { padding: 30px 20px; min-height: 500px; }
+
+        .page { display: none; }
+        .page.active { display: block; animation: fadeIn 0.3s ease; }
+
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+        /* 페이지 1: 정보입력 */
+        .page-info { text-align: center; }
+        .page-info h2 { font-size: 22px; margin-bottom: 30px; color: #333; }
+
+        .info-form {
+            max-width: 350px;
+            margin: 0 auto;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .form-group {
+            text-align: left;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #333;
+            font-size: 15px;
+        }
+
+        .form-group input {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 6px;
+            font-size: 16px;
+            transition: all 0.3s ease;
+        }
+
+        .form-group input:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        /* 페이지 2-7: 문항 */
+        .page-questions { min-height: 500px; }
+        .page-title { font-size: 18px; font-weight: 700; color: #333; margin-bottom: 5px; }
+        .page-info-bar { text-align: center; font-size: 13px; color: #999; margin-bottom: 15px; }
+
+        .progress-bar {
+            width: 100%;
+            height: 6px;
+            background: #e0e0e0;
+            border-radius: 3px;
+            margin-bottom: 25px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea, #764ba2);
+            transition: width 0.3s ease;
+        }
+
+        .items-container {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+
+        .item {
+            padding: 15px;
+            border-radius: 8px;
+            border: 1px solid #e0e0e0;
+            background-color: #f9f9f9;
+            transition: all 0.3s ease;
+        }
+
+        .item:nth-child(even) { background-color: #ffffff; }
+
+        .item-question {
+            font-weight: 700;
+            margin-bottom: 12px;
+            color: #333;
+            font-size: 15px;
+        }
+
+        .item-question .number { color: #667eea; font-size: 16px; }
+
+        .item-options {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 10px;
+        }
+
+        .option {
+            display: flex;
+            align-items: flex-start;
+            cursor: pointer;
+            padding: 12px;
+            border-radius: 6px;
+            background: white;
+            border: 2px solid #e0e0e0;
+            transition: all 0.2s ease;
+            gap: 10px;
+        }
+
+        .option:hover { border-color: #667eea; background: #f0f4ff; }
+        .option input[type="radio"] {
+            margin-top: 2px;
+            cursor: pointer;
+            flex-shrink: 0;
+            width: 20px;
+            height: 20px;
+            accent-color: #667eea;
+        }
+
+        .option.selected { border-color: #667eea; background: #e8f0ff; }
+
+        .option label {
+            margin: 0;
+            cursor: pointer;
+            flex: 1;
+            line-height: 1.4;
+            font-size: 14px;
+        }
+
+        .option label strong { color: #667eea; font-weight: 700; margin-right: 5px; }
+
+        /* 버튼 */
+        .button-container {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin-top: 30px;
+        }
+
+        .btn {
+            padding: 12px 30px;
+            font-size: 15px;
+            border-radius: 25px;
+            border: none;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            flex: 1;
+            min-width: 120px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-primary:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            background: linear-gradient(135deg, #999999 0%, #888888 100%);
+        }
+
+        .btn-secondary {
+            background: #e0e0e0;
+            color: #333;
+        }
+
+        .btn-secondary:hover { background: #bdbdbd; }
+
+        /* 결과 페이지 */
+        .page-result { min-height: 500px; }
+        .result-header { text-align: center; margin-bottom: 25px; }
+        .result-header h2 { font-size: 24px; font-weight: 700; color: #333; margin-bottom: 10px; }
+        .result-user-info { font-size: 14px; color: #666; margin-bottom: 4px; }
+
+        .score-cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+            gap: 12px;
+            margin-bottom: 30px;
+        }
+
+        .score-card {
+            background: white;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            padding: 15px 10px;
+            text-align: center;
+            transition: all 0.3s ease;
+        }
+
+        .score-card.high { border-color: #4CAF50; background: #f1f8f4; }
+        .score-card.medium { border-color: #FF9800; background: #fff3f0; }
+        .score-card.low { border-color: #f44336; background: #ffebee; }
+
+        .score-card-type { font-size: 13px; color: #666; margin-bottom: 6px; }
+        .score-card-score { font-size: 28px; font-weight: 700; margin-bottom: 6px; }
+
+        .score-card.high .score-card-score { color: #4CAF50; }
+        .score-card.medium .score-card-score { color: #FF9800; }
+        .score-card.low .score-card-score { color: #f44336; }
+
+        .score-card-level {
+            font-size: 11px;
+            font-weight: 600;
+            padding: 4px 8px;
+            border-radius: 12px;
+            display: inline-block;
+            color: white;
+        }
+
+        .score-card.high .score-card-level { background: #4CAF50; }
+        .score-card.medium .score-card-level { background: #FF9800; }
+        .score-card.low .score-card-level { background: #f44336; }
+
+        .chart-wrapper {
+            position: relative;
+            height: 300px;
+            margin-bottom: 30px;
+            background: #f9f9f9;
+            border-radius: 8px;
+            padding: 15px;
+        }
+
+        /* 반응형 */
+        @media (max-width: 768px) {
+            body { padding: 8px; }
+            .header { padding: 25px 15px; }
+            .header h1 { font-size: 24px; }
+            .content { padding: 15px; }
+            .btn { padding: 11px 25px; font-size: 14px; min-width: 100px; }
+            .chart-wrapper { height: 280px; }
+        }
+
+        @media (max-width: 480px) {
+            body { padding: 5px; }
+            .header { padding: 20px 12px; }
+            .header h1 { font-size: 20px; margin-bottom: 5px; }
+            .header p { font-size: 12px; }
+            .content { padding: 12px; }
+            .page-title { font-size: 16px; }
+            .page-info-bar { font-size: 12px; }
+            .info-form { gap: 15px; }
+            .form-group label { font-size: 14px; }
+            .form-group input { padding: 11px 12px; font-size: 16px; }
+            .item { padding: 12px; }
+            .item-question { font-size: 14px; margin-bottom: 10px; }
+            .option { padding: 10px; gap: 8px; }
+            .option input[type="radio"] { width: 18px; height: 18px; }
+            .option label { font-size: 13px; }
+            .button-container { gap: 8px; margin-top: 20px; }
+            .btn { padding: 10px 20px; font-size: 13px; min-width: 90px; }
+            .result-header h2 { font-size: 20px; }
+            .result-user-info { font-size: 13px; }
+            .score-cards { grid-template-columns: repeat(auto-fit, minmax(100px, 1fr)); gap: 10px; margin-bottom: 20px; }
+            .score-card { padding: 12px 8px; }
+            .score-card-type { font-size: 12px; }
+            .score-card-score { font-size: 24px; }
+            .score-card-level { font-size: 10px; padding: 3px 6px; }
+            .chart-wrapper { height: 250px; padding: 12px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>갈등관리 유형진단</h1>
+            <p>자신의 갈등 대응 방식을 알아보세요</p>
+        </div>
+
+        <div class="content">
+            <!-- 페이지 1: 정보입력 -->
+            <div class="page page-info active" id="page-1">
+                <h2>진단 정보 입력</h2>
+                <div class="info-form">
+                    <div class="form-group">
+                        <label for="org">소속</label>
+                        <input type="text" id="org" placeholder="예) OO회사, OO팀">
+                    </div>
+                    <div class="form-group">
+                        <label for="nm">이름</label>
+                        <input type="text" id="nm" placeholder="예) 홍길동">
+                    </div>
+                </div>
+                <div class="button-container">
+                    <button class="btn btn-primary" id="startBtn" onclick="checkAndStart()">진단시작</button>
+                </div>
+            </div>
+
+            <!-- 페이지 2-7: 문항 -->
+            <div id="questionsContainer"></div>
+
+            <!-- 페이지 8: 결과 -->
+            <div class="page" id="page-result">
+                <div class="result-header">
+                    <h2>진단 결과</h2>
+                    <div class="result-user-info">소속: <strong id="resOrg"></strong></div>
+                    <div class="result-user-info">이름: <strong id="resName"></strong></div>
+                </div>
+                <div class="score-cards" id="scoreCards"></div>
+                <div class="chart-wrapper">
+                    <canvas id="resultChart"></canvas>
+                </div>
+                <div class="button-container">
+                    <button class="btn btn-primary" onclick="downloadPDF()">PDF 다운로드</button>
+                    <button class="btn btn-primary" onclick="saveAsImage()">이미지로 저장</button>
+                    <button class="btn btn-secondary" onclick="reset()">처음부터 다시</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ===== 데이터 =====
+        const questions = [
+            { id: 1, a: "가끔 나는 문제해결의 책임을 상대방이 지도록 내버려 두곤 한다.", b: "서로가 동의하지 않는 일들에 대해 협상하기보다, 나는 서로 동의하는 일들에 대해서 강조한다." },
+            { id: 2, a: "나는 타협적인 해결책을 모색하여 본다.", b: "나는 상대방과 나의 관심사를 모두 충족시키려고 시도한다." },
+            { id: 3, a: "나는 대체로 내 목적을 달성하기 위해 끝까지 밀고 나간다.", b: "나는 아마 상대방의 감정을 상하지 않게 하고 서로 간의 관계를 유지하려고 노력할 것이다." },
+            { id: 4, a: "나는 타협적인 해결책을 모색하여 본다.", b: "나는 때때로 상대방이 바라는 바를 위해서 내 자신이 바라는 바를 희생한다." },
+            { id: 5, a: "나는 해결책을 찾아내기 위해서 끊임없이 상대방의 도움을 요청한다.", b: "나는 불필요한 긴장상태를 피하려고 한다." },
+            { id: 6, a: "나는 나에게 불편한 자리는 회피하려고 한다.", b: "나는 내 직위를 확보하려고 애쓴다." },
+            { id: 7, a: "나는 어떤 문제에 대해서 충분히 숙고할 시간이 있을 때까지 그것을 미루어 두려고 한다.", b: "나는 어떤 점을 얻는 대가로서 다른 점을 포기한다." },
+            { id: 8, a: "나는 대체로 내 목적을 추구함에 있어 남에게 양보하지 않는 편이다.", b: "나는 모든 관심사와 문제들을 곧바로 터놓고 이야기하려고 시도한다." },
+            { id: 9, a: "나는 서로 간의 견해차이에 대해서 고민할 가치가 없다고 느낀다.", b: "나는 내 방식대로 일을 처리하기 위해서 어느 정도 노력을 한다." },
+            { id: 10, a: "나는 대체로 내 목적을 달성하기 위해 끝까지 밀고 나간다.", b: "나는 타협적인 해결책을 모색하여 본다." },
+            { id: 11, a: "나는 모든 관심사와 문제들을 곧바로 터놓고 이야기하려고 시도한다.", b: "나는 아마 상대방의 감정을 상하지 않게 하고 서로 간의 관계를 유지하려고 노력할 것이다." },
+            { id: 12, a: "나는 때때로 논쟁을 야기하게 되는 입장을 취하게 되는 일을 피한다.", b: "나는 만약에 상대방이 나의 입장을 어느 정도 존중해 준다면 나도 그 사람이 자신의 입장을 어느 정도 견지하도록 허용할 것이다." },
+            { id: 13, a: "나는 중간적인 입장을 제안한다.", b: "나는 내 의견을 관철시킨다." },
+            { id: 14, a: "나는 상대방에게도 내 생각을 말해주며 그 사람의 생각도 물어본다.", b: "나는 상대방에게 내 의견의 논리적 근거와 장점을 설명해 주려고 한다." },
+            { id: 15, a: "나는 아마 상대방의 감정을 상하지 않게 하고 서로 간의 관계를 유지하려고 노력할 것이다.", b: "나는 불필요한 긴장 상태를 피하려고 한다." },
+            { id: 16, a: "나는 상대방의 감정을 상하지 않게 하려고 한다.", b: "나는 상대방에게 내 입장의 장점을 설득시키려고 한다." },
+            { id: 17, a: "나는 대체로 내 목적을 달성하기 위해 끝까지 밀고 나간다.", b: "나는 불필요한 긴장상태를 피하려고 한다." },
+            { id: 18, a: "나는 만약 상대방이 자신의 관점을 견지하는 데서 기쁨을 느낀다면 그렇게 하도록 할 것이다.", b: "나는 만약에 상대방이 나의 입장을 어느 정도 존중해 준다면 나도 그가 자신의 입장을 어느 정도 견지하도록 허용할 것이다." },
+            { id: 19, a: "나는 모든 관심사와 문제들을 곧바로 터놓고 이야기하려고 시도한다.", b: "나는 어떤 문제에 대해서 충분히 숙고할 시간이 있을 때까지 그것을 미루어 두려고 한다." },
+            { id: 20, a: "나는 서로 간의 차이를 해소시키려고 시도한다.", b: "나는 이해득실상 양자 모두에게 공정한 입장을 찾으려고 한다." },
+            { id: 21, a: "나는 협상해 나가는 과정에서, 상대방이 바라는 바를 배려해 주려고 한다.", b: "나는 항상 문제를 직접 놓고 토론하는 편이다." },
+            { id: 22, a: "나는 상대방의 입장과 나의 입장 간에 중간지점을 찾으려고 한다.", b: "나는 내가 하고 싶은 바를 주장한다." },
+            { id: 23, a: "나는 우리 모두가 바라는 바를 만족시키는 데 항상 관심을 가진다.", b: "가끔 나는 문제 해결의 책임을 상대방이 지도록 내버려 두곤 한다." },
+            { id: 24, a: "만약 상대방의 입장이 그 사람에게 아주 중요하다고 보이면, 그가 하고 싶은 바를 만족시켜 주려 할 것이다.", b: "나는 상대방이 타협안에 만족해 하도록 할 것이다." },
+            { id: 25, a: "나는 상대방에게 내 의견의 논리적 근거와 장점을 설명해 주려고 한다.", b: "나는 협상해 나가는 과정에서, 상대방이 바라는 바를 배려해 주려고 한다." },
+            { id: 26, a: "나는 중간적인 입장을 제안한다.", b: "나는 항상 우리 모두가 바라는 바를 만족시키는 데 관심을 가진다." },
+            { id: 27, a: "나는 때때로 논쟁을 야기하게 되는 입장을 취하게 되는 일을 피한다.", b: "나는 만약 상대방이 자신의 관점을 견지하는 데서 기쁨을 느낀다면, 그렇게 하도록 할 것이다." },
+            { id: 28, a: "나는 대체로 내 목적을 달성하기 위해 끝까지 밀고 나간다.", b: "나는 해결책을 찾아내기 위해서 항상 상대방의 도움을 요청한다." },
+            { id: 29, a: "나는 중간적인 입장을 제안한다.", b: "나는 서로 간의 견해 차이에 대해서 고민할 가치가 없다고 느낀다." },
+            { id: 30, a: "나는 상대방의 감정을 상하지 않게 하려고 한다.", b: "나는 어떤 문제를 항상 상대방과 의논함으로써 우리가 그 문제를 해결할 수 있도록 한다." }
+        ];
+
+        // PDF 채점표 (문항 번호: {a선택지유형, b선택지유형})
+        const scoring = {
+            1: { a: 'avoid', b: 'accommodate' },
+            2: { a: 'compromise', b: 'collaborate' },
+            3: { a: 'compete', b: 'accommodate' },
+            4: { a: 'compromise', b: 'accommodate' },
+            5: { a: 'collaborate', b: 'avoid' },
+            6: { a: 'avoid', b: 'compete' },
+            7: { a: 'avoid', b: 'compromise' },
+            8: { a: 'compete', b: 'collaborate' },
+            9: { a: 'avoid', b: 'compete' },
+            10: { a: 'compete', b: 'compromise' },
+            11: { a: 'collaborate', b: 'accommodate' },
+            12: { a: 'avoid', b: 'compromise' },
+            13: { a: 'compromise', b: 'compete' },
+            14: { a: 'collaborate', b: 'compete' },
+            15: { a: 'accommodate', b: 'avoid' },
+            16: { a: 'accommodate', b: 'compete' },
+            17: { a: 'compete', b: 'avoid' },
+            18: { a: 'accommodate', b: 'compromise' },
+            19: { a: 'collaborate', b: 'avoid' },
+            20: { a: 'collaborate', b: 'compromise' },
+            21: { a: 'accommodate', b: 'collaborate' },
+            22: { a: 'compromise', b: 'compete' },
+            23: { a: 'collaborate', b: 'avoid' },
+            24: { a: 'accommodate', b: 'compromise' },
+            25: { a: 'compete', b: 'accommodate' },
+            26: { a: 'compromise', b: 'collaborate' },
+            27: { a: 'avoid', b: 'accommodate' },
+            28: { a: 'compete', b: 'collaborate' },
+            29: { a: 'compromise', b: 'avoid' },
+            30: { a: 'accommodate', b: 'collaborate' }
+        };
+
+        const types = { compete: '경쟁', collaborate: '협력', compromise: '타협', avoid: '회피', accommodate: '수용' };
+        const colors = { compete: '#FF6B6B', collaborate: '#4ECDC4', compromise: '#45B7D1', avoid: '#FFA07A', accommodate: '#98D8C8' };
+        const levels = { compete: { h: 5, l: 2 }, collaborate: { h: 7, l: 5 }, compromise: { h: 8, l: 6 }, avoid: { h: 6, l: 4 }, accommodate: { h: 8, l: 5 } };
+
+        let answers = {}, chart = null;
+
+        // ===== 함수 =====
+        function checkAndStart() {
+            const org = document.getElementById('org').value.trim();
+            const nm = document.getElementById('nm').value.trim();
+
+            if (!org) { alert('소속을 입력해주세요.'); return; }
+            if (!nm) { alert('이름을 입력해주세요.'); return; }
+
+            sessionStorage.setItem('org', org);
+            sessionStorage.setItem('nm', nm);
+
+            document.getElementById('page-1').classList.remove('active');
+            document.getElementById('page-2').classList.add('active');
+            window.scrollTo(0, 0);
+        }
+
+        function makePages() {
+            const html = [];
+            for (let p = 0; p < 6; p++) {
+                const start = p * 5 + 1;
+                const end = start + 4;
+                const pageNum = p + 2;
+                let pg = `
+                    <div class="page page-questions" id="page-${pageNum}">
+                        <div class="page-title">${start}번 ~ ${end}번 문제</div>
+                        <div class="page-info-bar">페이지 ${p + 1} / 6</div>
+                        <div class="progress-bar"><div class="progress-fill" style="width: ${p * 16.67}%"></div></div>
+                        <div class="items-container">
+                `;
+                for (let i = start; i <= end; i++) {
+                    const q = questions[i - 1];
+                    pg += `
+                        <div class="item">
+                            <div class="item-question"><span class="number">${i}.</span></div>
+                            <div class="item-options">
+                                <label class="option" onclick="choose(${i}, 'a')">
+                                    <input type="radio" name="q${i}" value="a" onchange="choose(${i}, 'a')">
+                                    <label><strong>A</strong> ${q.a}</label>
+                                </label>
+                                <label class="option" onclick="choose(${i}, 'b')">
+                                    <input type="radio" name="q${i}" value="b" onchange="choose(${i}, 'b')">
+                                    <label><strong>B</strong> ${q.b}</label>
+                                </label>
+                            </div>
+                        </div>
+                    `;
+                }
+                pg += `
+                        </div>
+                        <div class="button-container">
+                            ${pageNum > 2 ? `<button class="btn btn-secondary" onclick="goPage(${pageNum - 1})">이전</button>` : ''}
+                            <button class="btn btn-primary" id="next-${pageNum}" onclick="goPage(${pageNum + 1})" disabled>다음</button>
+                        </div>
+                    </div>
+                `;
+                html.push(pg);
+            }
+            document.getElementById('questionsContainer').innerHTML = html.join('');
+        }
+
+        function choose(qId, val) {
+            answers[qId] = val;
+            const r = document.querySelector(`input[name="q${qId}"][value="${val}"]`);
+            if (r) {
+                r.checked = true;
+                document.querySelectorAll(`input[name="q${qId}"]`).forEach(inp => {
+                    inp.closest('.option').classList.remove('selected');
+                });
+                r.closest('.option').classList.add('selected');
+            }
+            checkPage();
+        }
+
+        function checkPage() {
+            const page = document.querySelector('.page.active[id^="page-"]');
+            if (!page) return;
+            const m = page.id.match(/page-(\d+)/);
+            if (!m) return;
+            const pageNum = parseInt(m[1]);
+            const start = (pageNum - 2) * 5 + 1;
+            const end = start + 4;
+
+            let ok = true;
+            for (let i = start; i <= end; i++) {
+                if (!answers[i]) { ok = false; break; }
+            }
+            const btn = document.getElementById(`next-${pageNum}`);
+            if (btn) btn.disabled = !ok;
+        }
+
+        function goPage(num) {
+            if (num === 8) {
+                document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+                document.getElementById('page-result').classList.add('active');
+                showResult();
+            } else if (num >= 2 && num <= 7) {
+                document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+                document.getElementById(`page-${num}`).classList.add('active');
+            }
+            window.scrollTo(0, 0);
+        }
+
+        function calc() {
+            const r = { compete: 0, collaborate: 0, compromise: 0, avoid: 0, accommodate: 0 };
+            for (let i = 1; i <= 30; i++) {
+                const ans = answers[i];
+                const type = scoring[i][ans];
+                r[type]++;
+            }
+            return r;
+        }
+
+        function getLevel(type, score) {
+            const l = levels[type];
+            if (score >= l.h) return 'high';
+            if (score >= l.l) return 'medium';
+            return 'low';
+        }
+
+        function showResult() {
+            document.getElementById('resOrg').textContent = sessionStorage.getItem('org');
+            document.getElementById('resName').textContent = sessionStorage.getItem('nm');
+
+            const scores = calc();
+            const container = document.getElementById('scoreCards');
+            container.innerHTML = '';
+
+            Object.keys(scores).forEach(type => {
+                const score = scores[type];
+                const level = getLevel(type, score);
+                const lv = { high: '높음', medium: '중간', low: '낮음' }[level];
+                const html = `
+                    <div class="score-card ${level}">
+                        <div class="score-card-type">${types[type]}</div>
+                        <div class="score-card-score">${score}</div>
+                        <div class="score-card-level">${lv}</div>
+                    </div>
+                `;
+                container.innerHTML += html;
+            });
+
+            drawChart(scores);
+        }
+
+        // 배경 영역 플러그인
+        const levelBackgroundPlugin = {
+            id: 'levelBackground',
+            afterDatasetsDraw(chart) {
+                const {ctx, chartArea: {left, top, width, height}, scales: {y}} = chart;
+
+                // Y축 값에 따른 픽셀 위치 계산
+                const highPixel = y.getPixelForValue(8);   // 8점 이상 = 높음
+                const mediumPixel = y.getPixelForValue(4);  // 4점 이상 = 중간
+
+                // 높음 영역 (8~12) - 초록색
+                ctx.fillStyle = 'rgba(76, 175, 80, 0.08)';
+                ctx.fillRect(left, top, width, highPixel - top);
+
+                // 중간 영역 (4~7) - 주황색
+                ctx.fillStyle = 'rgba(255, 152, 0, 0.08)';
+                ctx.fillRect(left, highPixel, width, mediumPixel - highPixel);
+
+                // 낮음 영역 (0~3) - 빨간색
+                ctx.fillStyle = 'rgba(244, 67, 54, 0.08)';
+                ctx.fillRect(left, mediumPixel, width, height - (mediumPixel - top));
+
+                // 기준선 그리기
+                ctx.strokeStyle = '#ddd';
+                ctx.lineWidth = 1;
+                ctx.setLineDash([3, 3]);
+
+                // 높음/중간 경계선
+                ctx.beginPath();
+                ctx.moveTo(left, highPixel);
+                ctx.lineTo(left + width, highPixel);
+                ctx.stroke();
+
+                // 중간/낮음 경계선
+                ctx.beginPath();
+                ctx.moveTo(left, mediumPixel);
+                ctx.lineTo(left + width, mediumPixel);
+                ctx.stroke();
+
+                ctx.setLineDash([]);
+            }
+        };
+
+        function drawChart(scores) {
+            const ctx = document.getElementById('resultChart').getContext('2d');
+            if (chart) chart.destroy();
+
+            const typeArr = ['compete', 'collaborate', 'compromise', 'avoid', 'accommodate'];
+            const vals = typeArr.map(t => scores[t]);
+            const labs = typeArr.map(t => types[t]);
+            const cols = typeArr.map(t => colors[t]);
+
+            chart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labs,
+                    datasets: [{
+                        label: '점수',
+                        data: vals,
+                        borderColor: '#667eea',
+                        borderWidth: 3,
+                        borderDash: [5, 5],
+                        fill: false,
+                        pointRadius: 6,
+                        pointBackgroundColor: cols,
+                        pointBorderColor: cols,
+                        pointBorderWidth: 2,
+                        tension: 0.3
+                    }]
+                },
+                plugins: [levelBackgroundPlugin],
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: true, position: 'top' } },
+                    scales: { y: { beginAtZero: true, max: 12, ticks: { stepSize: 2 } } }
+                }
+            });
+        }
+
+        function downloadPDF() {
+            const org = sessionStorage.getItem('org');
+            const nm = sessionStorage.getItem('nm');
+            const scores = calc();
+            const timestamp = new Date().toLocaleString('ko-KR');
+
+            // PDF 내용 생성
+            const content = `
+                <div style="font-family: Arial, sans-serif; padding: 40px; text-align: center;">
+                    <h1 style="color: #667eea; margin-bottom: 30px;">갈등관리 유형진단 결과</h1>
+                    <div style="font-size: 16px; margin-bottom: 30px; text-align: left; background: #f9f9f9; padding: 20px; border-radius: 8px;">
+                        <p><strong>소속:</strong> ${org}</p>
+                        <p><strong>이름:</strong> ${nm}</p>
+                        <p><strong>진단일시:</strong> ${timestamp}</p>
+                    </div>
+
+                    <h2 style="color: #333; margin-top: 30px; margin-bottom: 20px;">점수 결과</h2>
+                    <table style="width: 100%; border-collapse: collapse; margin-bottom: 30px;">
+                        <tr style="background: #667eea; color: white;">
+                            <th style="border: 1px solid #ddd; padding: 12px;">유형</th>
+                            <th style="border: 1px solid #ddd; padding: 12px;">점수</th>
+                            <th style="border: 1px solid #ddd; padding: 12px;">수준</th>
+                        </tr>
+                        <tr style="background: #f9f9f9;">
+                            <td style="border: 1px solid #ddd; padding: 12px; text-align: left;"><strong>경쟁</strong></td>
+                            <td style="border: 1px solid #ddd; padding: 12px;">${scores.compete}</td>
+                            <td style="border: 1px solid #ddd; padding: 12px;">${getLevel('compete', scores.compete) === 'high' ? '높음' : getLevel('compete', scores.compete) === 'medium' ? '중간' : '낮음'}</td>
+                        </tr>
+                        <tr>
+                            <td style="border: 1px solid #ddd; padding: 12px; text-align: left;"><strong>협력</strong></td>
+                            <td style="border: 1px solid #ddd; padding: 12px;">${scores.collaborate}</td>
+                            <td style="border: 1px solid #ddd; padding: 12px;">${getLevel('collaborate', scores.collaborate) === 'high' ? '높음' : getLevel('collaborate', scores.collaborate) === 'medium' ? '중간' : '낮음'}</td>
+                        </tr>
+                        <tr style="background: #f9f9f9;">
+                            <td style="border: 1px solid #ddd; padding: 12px; text-align: left;"><strong>타협</strong></td>
+                            <td style="border: 1px solid #ddd; padding: 12px;">${scores.compromise}</td>
+                            <td style="border: 1px solid #ddd; padding: 12px;">${getLevel('compromise', scores.compromise) === 'high' ? '높음' : getLevel('compromise', scores.compromise) === 'medium' ? '중간' : '낮음'}</td>
+                        </tr>
+                        <tr>
+                            <td style="border: 1px solid #ddd; padding: 12px; text-align: left;"><strong>회피</strong></td>
+                            <td style="border: 1px solid #ddd; padding: 12px;">${scores.avoid}</td>
+                            <td style="border: 1px solid #ddd; padding: 12px;">${getLevel('avoid', scores.avoid) === 'high' ? '높음' : getLevel('avoid', scores.avoid) === 'medium' ? '중간' : '낮음'}</td>
+                        </tr>
+                        <tr style="background: #f9f9f9;">
+                            <td style="border: 1px solid #ddd; padding: 12px; text-align: left;"><strong>수용</strong></td>
+                            <td style="border: 1px solid #ddd; padding: 12px;">${scores.accommodate}</td>
+                            <td style="border: 1px solid #ddd; padding: 12px;">${getLevel('accommodate', scores.accommodate) === 'high' ? '높음' : getLevel('accommodate', scores.accommodate) === 'medium' ? '중간' : '낮음'}</td>
+                        </tr>
+                    </table>
+
+                    <p style="margin-top: 40px; font-size: 12px; color: #999;">갈등관리 유형진단 - 같이의가치 교육연구소</p>
+                </div>
+            `;
+
+            // html2pdf로 PDF 생성
+            const opt = {
+                margin: 10,
+                filename: `갈등관리_유형진단_${nm}_${new Date().toISOString().split('T')[0]}.pdf`,
+                image: { type: 'jpeg', quality: 0.98 },
+                html2canvas: { scale: 2 },
+                jsPDF: { orientation: 'portrait', unit: 'mm', format: 'a4' }
+            };
+
+            html2pdf().set(opt).html(content).save();
+        }
+
+        function saveAsImage() {
+            const element = document.getElementById('page-result');
+            const nm = sessionStorage.getItem('nm');
+            const filename = `갈등관리_유형진단_${nm}_${new Date().toISOString().split('T')[0]}.png`;
+
+            // 로딩 중 메시지 표시
+            const originalText = event.target.textContent;
+            event.target.textContent = '저장 중...';
+            event.target.disabled = true;
+
+            html2canvas(element, {
+                scale: 2,
+                backgroundColor: '#ffffff',
+                logging: false
+            }).then(canvas => {
+                const link = document.createElement('a');
+                link.href = canvas.toDataURL('image/png');
+                link.download = filename;
+                link.click();
+
+                // 버튼 상태 복구
+                event.target.textContent = originalText;
+                event.target.disabled = false;
+            }).catch(err => {
+                console.error('이미지 저장 실패:', err);
+                alert('이미지 저장에 실패했습니다.');
+                event.target.textContent = originalText;
+                event.target.disabled = false;
+            });
+        }
+
+        function getLevel(type, score) {
+            const l = levels[type];
+            if (score >= l.h) return 'high';
+            if (score >= l.l) return 'medium';
+            return 'low';
+        }
+
+        function reset() {
+            answers = {};
+            sessionStorage.clear();
+            document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+            document.getElementById('page-1').classList.add('active');
+            document.getElementById('org').value = '';
+            document.getElementById('nm').value = '';
+            document.querySelectorAll('input[type="radio"]').forEach(r => r.checked = false);
+            document.querySelectorAll('.option').forEach(o => o.classList.remove('selected'));
+            window.scrollTo(0, 0);
+        }
+
+        // 초기화
+        makePages();
+    </script>
+</body>
+</html>
